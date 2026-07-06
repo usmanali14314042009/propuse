@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Love Story Written in Stars</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        :root {
+            --bg: #050816;
+            --accent: #FF4D8D;
+            --secondary: #FF7EB3;
+            --white: #FFFFFF;
+            --glass: rgba(255,255,255,0.07);
+            --glass-border: rgba(255,255,255,0.1);
+        }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; overflow-x: hidden; }
+        body {
+            font-family: 'Cormorant Garamond', serif;
+            background: var(--bg);
+            color: var(--white);
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+        .font-cursive { font-family: 'Great Vibes', cursive; }
+        .font-serif { font-family: 'Cormorant Garamond', serif; }
+
+        /* Three.js Canvas */
+        #bg-canvas {
+            position: fixed; top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            z-index: 0; pointer-events: none;
+        }
+
+        /* Vignette Overlay */
+        .vignette {
+            position: fixed; inset: 0;
+            background: radial-gradient(ellipse at center, transparent 40%, rgba(5,8,22,0.7) 100%);
+            pointer-events: none; z-index: 1;
+        }
+
+        /* Bottom Fog */
+        .fog-bottom {
+            position: fixed; bottom: 0; left: 0; right: 0;
+            height: 25vh;
+            background: linear-gradient(to top, rgba(5,8,22,0.6), transparent);
+            pointer-events: none; z-index: 1;
+        }
+
+        /* Cursor Glow */
+        #cursor-glow {
+            position: fixed;
+            width: 350px; height: 350px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,77,141,0.12) 0%, transparent 70%);
+            pointer-events: none; z-index: 9998;
+            transform: translate(-50%, -50%);
+            transition: width 0.3s, height 0.3s, opacity 0.3s;
+            will-change: transform;
+            opacity: 0;
+        }
+        #cursor-glow.active { opacity: 1; }
+
+        /* Audio Button */
+        #audio-btn {
+            position: fixed; top: 24px; right: 24px; z-index: 100;
+            width: 48px; height: 48px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.06);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            color: var(--secondary);
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex; align-items: center; justify-content: center;
+        }
+        #audio-btn:hover {
+            background: rgba(255,77,141,0.15);
+            border-color: rgba(255,77,141,0.3);
+            transform: scale(1.1);
+        }
+        #audio-btn.muted { color: rgba(255,255,255,0.3); }
+
+        /* Content Layer */
+        #content {
+            position: relative; z-index: 2;
+        }
+
+        /* Glass Card */
+        .glass-card {
+            background: var(--glass);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            box-shadow: 0 8px 40px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.05);
+        }
+
+        /* Section Backgrounds */
+        .section-bg {
+            background: linear-gradient(to bottom,
+                rgba(5,8,22,0.2) 0%,
+                rgba(5,8,22,0.6) 30%,
+                rgba(5,8,22,0.6) 70%,
+                rgba(5,8,22,0.2) 100%);
+        }
+
+        /* CSS Heart */
+        .css-heart {
+            width: 80px; height: 80px;
+            position: relative;
+            filter: drop-shadow(0 0 25px rgba(255,77,141,0.7)) drop-shadow(0 0 60px rgba(255,77,141,0.3));
+            animation: heartbeat 1.4s ease-in-out infinite;
+        }
+        .css-heart::before, .css-heart::after {
+            content: ''; position: absolute;
+            width: 80px; height: 128px;
+            background: linear-gradient(135deg, var(--accent), var(--secondary));
+            border-radius: 40px 40px 0 0;
+        }
+        .css-heart::before {
+            left: 40px;
+            transform: rotate(-45deg);
+            transform-origin: 0 100%;
+        }
+        .css-heart::after {
+            left: 0;
+            transform: rotate(45deg);
+            transform-origin: 100% 100%;
+        }
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            14% { transform: scale(1.18); }
+            28% { transform: scale(1); }
+            42% { transform: scale(1.12); }
+            56% { transform: scale(1); }
+        }
+
+        /* Magnetic Button */
+        .magnetic-btn {
+            display: inline-flex; align-items: center; gap: 10px;
+            padding: 18px 42px;
+            background: linear-gradient(135deg, var(--accent), var(--secondary));
+            border: none; border-radius: 60px;
+            color: white;
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 20px; font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.3s;
+            box-shadow: 0 8px 30px rgba(255,77,141,0.35);
+            position: relative; overflow: hidden;
+        }
+        .magnetic-btn::before {
+            content: '';
+            position: absolute; inset: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.2), transparent);
+            opacity: 0; transition: opacity 0.3s;
+        }
+        .magnetic-btn:hover::before { opacity: 1; }
+        .magnetic-btn:hover {
+            box-shadow: 0 12px 45px rgba(255,77,141,0.5);
+        }
+
+        /* Floating Hearts */
+        .floating-heart {
+            position: absolute;
+            color: rgba(255,77,141,0.25);
+            pointer-events: none;
+            animation: floatHeart 6s ease-in-out infinite;
+            will-change: transform;
+        }
+        @keyframes floatHeart {
+            0%, 100% { transform: translateY(0) scale(1); opacity: 0.2; }
+            50% { transform: translateY(-35px) scale(1.15); opacity: 0.5; }
+        }
+
+        /* Promise Card */
+        .promise-card {
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: default;
+        }
+        .promise-card:hover {
+            transform: translateY(-12px) scale(1.03);
+            border-color: rgba(255,77,141,0.35);
+            box-shadow: 0 20px 60px rgba(255,77,141,0.12), inset 0 1px 0 rgba(255,255,255,0.08);
+        }
+        .promise-card .promise-icon {
+            transition: transform 0.4s, color 0.4s;
+        }
+        .promise-card:hover .promise-icon {
+            transform: scale(1.2) rotate(-5deg);
+            color: var(--accent);
+        }
+
+        /* Book Container */
+        .book-container {
+            max-width: 780px; margin: 0 auto;
+            background: linear-gradient(to right,
+                rgba(255,255,255,0.02) 0%,
+                rgba(255,255,255,0.06) 4%,
+                rgba(255,255,255,0.05) 96%,
+                rgba(255,255,255,0.02) 100%);
+            border-radius: 4px 20px 20px 4px;
+            padding: 60px 55px;
+            box-shadow:
+                -4px 0 20px rgba(0,0,0,0.25),
+                inset -2px 0 6px rgba(0,0,0,0.15),
+                0 0 50px rgba(255,77,141,0.06);
+            position: relative;
+            border-left: 3px solid rgba(255,77,141,0.25);
+        }
+        .book-container::before {
+            content: '';
+            position: absolute; left: 35px; top: 0; bottom: 0;
+            width: 1px;
+            background: linear-gradient(to bottom, transparent, rgba(255,77,141,0.12), transparent);
+        }
+
+        /* Quote Card */
+        .quote-card {
+            perspective: 800px;
+        }
+        .quote-card-inner {
+            transition: transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.4s;
+            will-change: transform;
+        }
+        .quote-card:hover .quote-card-inner {
+            transform: rotateY(8deg) rotateX(4deg) translateY(-6px);
+            box-shadow: 0 20px 50px rgba(255,77,141,0.1);
+        }
+
+        /* Glowing Heart for Proposal */
+        .proposal-heart {
+            width: 120px; height: 120px;
+            position: relative; margin: 0 auto;
+            filter: drop-shadow(0 0 30px rgba(255,77,141,0.8)) drop-shadow(0 0 80px rgba(255,77,141,0.4));
+            animation: heartbeat 1.4s ease-in-out infinite, heartGlow 3s ease-in-out infinite;
+        }
+        .proposal-heart::before, .proposal-heart::after {
+            content: ''; position: absolute;
+            width: 120px; height: 192px;
+            background: linear-gradient(135deg, var(--accent), var(--secondary));
+            border-radius: 60px 60px 0 0;
+        }
+        .proposal-heart::before {
+            left: 60px;
+            transform: rotate(-45deg);
+            transform-origin: 0 100%;
+        }
+        .proposal-heart::after {
+            left: 0;
+            transform: rotate(45deg);
+            transform-origin: 100% 100%;
+        }
+        @keyframes heartGlow {
+            0%, 100% { filter: drop-shadow(0 0 30px rgba(255,77,141,0.8)) drop-shadow(0 0 80px rgba(255,77,141,0.3)); }
+            50% { filter: drop-shadow(0 0 45px rgba(255,77,141,1)) drop-shadow(0 0 100px rgba(255,77,141,0.5)); }
+        }
+
+        /* Custom Radio */
+        .custom-radio {
+            appearance: none; -webkit-appearance: none;
+            width: 22px; height: 22px;
+            border: 2px solid rgba(255,77,141,0.4);
+            border-radius: 50%;
+            background: transparent;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            flex-shrink: 0;
+        }
+        .custom-radio:checked {
+            border-color: var(--accent);
+            background: radial-gradient(circle, var(--accent) 35%, transparent 40%);
+            box-shadow: 0 0 12px rgba(255,77,141,0.4);
+        }
+        .custom-radio:focus-visible {
+            outline: 2px solid var(--secondary);
+            outline-offset: 2px;
+        }
+
+        /* Form Input */
+        .form-input {
+            width: 100%;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 14px;
+            padding: 14px 20px;
+            color: white;
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 17px;
+            transition: all 0.3s;
+            outline: none;
+        }
+        .form-input:focus {
+            border-color: rgba(255,77,141,0.5);
+            background: rgba(255,255,255,0.06);
+            box-shadow: 0 0 20px rgba(255,77,141,0.1);
+        }
+        .form-input::placeholder { color: rgba(255,255,255,0.25); }
+
+        /* Submit Button */
+        .submit-btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+            padding: 16px 48px;
+            background: linear-gradient(135deg, var(--accent), var(--secondary));
+            border: none; border-radius: 60px;
+            color: white;
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 19px; font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative; overflow: hidden;
+            box-shadow: 0 8px 30px rgba(255,77,141,0.3);
+            min-width: 200px;
+        }
+        .submit-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 14px 40px rgba(255,77,141,0.45);
+        }
+        .submit-btn.loading { pointer-events: none; opacity: 0.7; }
+        .submit-btn .spinner {
+            display: none;
+            width: 20px; height: 20px;
+            border: 2px solid transparent;
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+        }
+        .submit-btn.loading .spinner { display: block; }
+        .submit-btn.loading .btn-text { display: none; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Counter Card */
+        .counter-card {
+            text-align: center;
+            padding: 24px 16px;
+            border-radius: 16px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.06);
+            transition: all 0.3s;
+        }
+        .counter-card:hover {
+            background: rgba(255,77,141,0.06);
+            border-color: rgba(255,77,141,0.2);
+        }
+
+        /* Typewriter Cursor */
+        .typewriter-cursor {
+            display: inline-block;
+            width: 2px; height: 1.1em;
+            background: var(--secondary);
+            margin-left: 4px;
+            vertical-align: text-bottom;
+            animation: blink 0.8s step-end infinite;
+        }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* Thank You */
+        #thank-you {
+            display: none;
+            text-align: center;
+            padding: 60px 20px;
+        }
+        #thank-you.show { display: block; }
+
+        /* Reduced Motion */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        /* Mobile Adjustments */
+        @media (max-width: 768px) {
+            .css-heart { width: 60px; height: 60px; }
+            .css-heart::before, .css-heart::after { width: 60px; height: 96px; border-radius: 30px 30px 0 0; }
+            .css-heart::before { left: 30px; }
+            .proposal-heart { width: 90px; height: 90px; }
+            .proposal-heart::before, .proposal-heart::after { width: 90px; height: 144px; border-radius: 45px 45px 0 0; }
+            .proposal-heart::before { left: 45px; }
+            .book-container { padding: 35px 25px; }
+            .book-container::before { left: 18px; }
+            #cursor-glow { display: none; }
+            .magnetic-btn { padding: 15px 32px; font-size: 17px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Three.js Background Canvas -->
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- Overlays -->
+    <div class="vignette"></div>
+    <div class="fog-bottom"></div>
+
+    <!-- Cursor Glow -->
+    <div id="cursor-glow"></div>
+
+    <!-- Audio Toggle -->
+    <button id="audio-btn" aria-label="Toggle music" class="muted">
+        <i class="fas fa-music"></i>
+    </button>
+    <!-- Apne piano track ka URL yahan daalein -->
+    <audio id="bg-music" loop preload="auto"></audio>
+
+    <!-- Main Content -->
+    <div id="content">
+
+        <!-- ========== LANDING ========== -->
+        <section id="landing" class="min-h-screen flex flex-col items-center justify-center px-6 text-center relative">
+            <div class="mb-4">
+                <h1 id="tw-line1" class="font-cursive text-3xl md:text-5xl lg:text-6xl text-white opacity-0 leading-tight"></h1>
+            </div>
+            <div class="mt-4">
+                <h1 id="tw-line2" class="font-cursive text-2xl md:text-4xl lg:text-5xl text-[#FF7EB3] opacity-0 leading-tight"></h1>
+            </div>
+            <div id="heart-wrap" class="my-14 opacity-0 flex justify-center">
+                <div class="css-heart"></div>
+            </div>
+            <button id="enter-btn" class="magnetic-btn opacity-0" aria-label="Enter My Heart">
+                <span>Enter My Heart</span>
+                <i class="fas fa-heart text-sm"></i>
+            </button>
+        </section>
+
+        <!-- ========== SECTION 1: HOW MUCH I LOVE YOU ========== -->
+        <section id="section-love" class="min-h-screen flex items-center justify-center py-24 px-6 section-bg relative">
+            <div class="glass-card max-w-2xl w-full mx-auto p-8 md:p-14 love-card">
+                <h2 class="font-cursive text-4xl md:text-6xl text-center text-[#FF4D8D] mb-8">How Much I Love You</h2>
+                <p class="font-serif text-lg md:text-xl text-white/75 text-center leading-relaxed italic">
+                    My feelings cannot be measured by words because every heartbeat reminds me of you. You became the calm in my chaos, the smile behind my days, and the reason I believe beautiful things still exist.
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 mt-12">
+                    <div class="counter-card">
+                        <div class="text-2xl mb-2">❤️</div>
+                        <div class="font-cursive text-2xl md:text-3xl text-[#FF4D8D] counter-value" data-type="text" data-value="Infinite">—</div>
+                        <div class="font-serif text-sm text-white/50 mt-1 tracking-wider uppercase">Love Level</div>
+                    </div>
+                    <div class="counter-card">
+                        <div class="text-2xl mb-2">🌹</div>
+                        <div class="font-cursive text-2xl md:text-3xl text-[#FF4D8D] counter-value" data-type="number" data-value="0" data-suffix="%">100%</div>
+                        <div class="font-serif text-sm text-white/50 mt-1 tracking-wider uppercase">Chances of Leaving You</div>
+                    </div>
+                    <div class="counter-card">
+                        <div class="text-2xl mb-2">✨</div>
+                        <div class="font-cursive text-2xl md:text-3xl text-[#FF4D8D] counter-value" data-type="text" data-value="Forever">—</div>
+                        <div class="font-serif text-sm text-white/50 mt-1 tracking-wider uppercase">Respect For You</div>
+                    </div>
+                    <div class="counter-card">
+                        <div class="text-2xl mb-2">🤍</div>
+                        <div class="font-cursive text-2xl md:text-3xl text-[#FF4D8D] counter-value" data-type="text" data-value="Endless">—</div>
+                        <div class="font-serif text-sm text-white/50 mt-1 tracking-wider uppercase">Trust</div>
+                    </div>
+                </div>
+            </div>
+            <!-- Floating Hearts Container -->
+            <div id="floating-hearts-s1" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+        </section>
+
+        <!-- ========== SECTION 2: MY PROMISES ========== -->
+        <section id="section-promises" class="min-h-screen flex flex-col items-center justify-center py-24 px-6 section-bg">
+            <h2 class="font-cursive text-4xl md:text-6xl text-center text-[#FF4D8D] mb-16 promise-heading">My Promises</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl w-full">
+                <div class="promise-card glass-card p-8 text-center">
+                    <div class="promise-icon text-3xl mb-5 text-white/60"><i class="fas fa-hand-holding-heart"></i></div>
+                    <p class="font-serif text-lg text-white/80 italic leading-relaxed">I will always respect you.</p>
+                </div>
+                <div class="promise-card glass-card p-8 text-center">
+                    <div class="promise-icon text-3xl mb-5 text-white/60"><i class="fas fa-link"></i></div>
+                    <p class="font-serif text-lg text-white/80 italic leading-relaxed">I will remain loyal.</p>
+                </div>
+                <div class="promise-card glass-card p-8 text-center">
+                    <div class="promise-icon text-3xl mb-5 text-white/60"><i class="fas fa-shield-heart"></i></div>
+                    <p class="font-serif text-lg text-white/80 italic leading-relaxed">I will never intentionally hurt your heart.</p>
+                </div>
+                <div class="promise-card glass-card p-8 text-center">
+                    <div class="promise-icon text-3xl mb-5 text-white/60"><i class="fas fa-face-smile-beam"></i></div>
+                    <p class="font-serif text-lg text-white/80 italic leading-relaxed">Your happiness will always matter to me.</p>
+                </div>
+                <div class="promise-card glass-card p-8 text-center">
+                    <div class="promise-icon text-3xl mb-5 text-white/60"><i class="fas fa-star"></i></div>
+                    <p class="font-serif text-lg text-white/80 italic leading-relaxed">Your dreams will become important to me too.</p>
+                </div>
+                <div class="promise-card glass-card p-8 text-center">
+                    <div class="promise-icon text-3xl mb-5 text-white/60"><i class="fas fa-dove"></i></div>
+                    <p class="font-serif text-lg text-white/80 italic leading-relaxed">Even if your answer is No, I will always respect your decision.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========== SECTION 3: A LETTER ========== -->
+        <section id="section-letter" class="min-h-screen flex items-center justify-center py-24 px-6 section-bg">
+            <div class="w-full max-w-3xl">
+                <h2 class="font-cursive text-4xl md:text-6xl text-center text-[#FF4D8D] mb-14 letter-heading">A Letter Written By My Heart</h2>
+                <div class="book-container letter-content">
+                    <p class="font-serif text-lg md:text-xl text-white/80 leading-loose italic mb-6">Dearest,</p>
+                    <p class="font-serif text-base md:text-lg text-white/70 leading-loose mb-5">There are moments in life when time decides to pause — not because the world stopped moving, but because something so extraordinary entered it that even the universe chose to hold its breath. The day I met you was one of those moments.</p>
+                    <p class="font-serif text-base md:text-lg text-white/70 leading-loose mb-5">I remember it not as a memory but as a feeling — a warmth that started in the center of my chest and slowly, like the first light of dawn spreading across a dark sky, reached every corner of my being. You walked into my world, and without uttering a single word, you rewrote the story I had been telling myself about what love could ever be.</p>
+                    <p class="font-serif text-base md:text-lg text-white/70 leading-loose mb-5">Before you, I had convinced myself that love was something reserved for other people — something beautiful to read about, to watch in films, but never something that would find its way to my door. I was wrong. You made me wrong in the most magnificent way possible.</p>
+                    <p class="font-serif text-base md:text-lg text-white/70 leading-loose mb-5">I want you to understand that what I feel for you is not built on the fragile ground of mere attraction. It is rooted in something far deeper — in the quiet grace with which you carry yourself, in the way your eyes hold both an unbreakable strength and a breathtaking softness, in the way your laughter sounds like the answer to a question my soul had been asking for years.</p>
+                    <p class="font-serif text-base md:text-lg text-white/70 leading-loose mb-5">I respect you. Not just as the woman I have fallen in love with, but as a human being whose worth transcends anything words could ever capture. Your dreams are not just yours anymore — they have become a part of my prayers. Every ambition you hold, every goal you chase, every quiet hope you whisper to yourself at night — I want to be the person who helps turn those whispers into reality.</p>
+                    <p class="font-serif text-base md:text-lg text-white/70 leading-loose mb-5">I promise you my loyalty. Not because loyalty is a rule written in some ancient book, but because my heart genuinely does not know how to look in any other direction once it has found where it belongs. You are my certainty in a world of questions, my calm in every storm, my reason to believe that some things are simply meant to be.</p>
+                    <p class="font-serif text-base md:text-lg text-white/70 leading-loose mb-5">I will never intentionally cause you pain. I know I am far from perfect — I will make mistakes, I will say the wrong things, I will stumble. But I swear to you, I will never let my pride stand between us. When I am wrong, I will say it. When you need silence, I will give it. When you need someone to stand beside you, I will be there — not perfectly, but completely.</p>
+                    <p class="font-serif text-base md:text-lg text-white/70 leading-loose mb-5">When I think about the future, something remarkable happens: for the first time in my life, the future does not frighten me. It fills me with a quiet, steady excitement. Because I see you in it. I see early mornings wrapped in warmth and late nights filled with honest conversation. I see two people choosing each other, every single day, even when it is difficult. <em>Especially</em> when it is difficult.</p>
+                    <p class="font-serif text-base md:text-lg text-white/70 leading-loose mb-5">I am grateful for you — more than any letter could express. Grateful that in this vast, chaotic, often unkind world, I was given the gift of knowing someone who makes me want to be better. Not by demanding it. Not by pushing. Simply by being who you are.</p>
+                    <p class="font-serif text-base md:text-lg text-white/70 leading-loose mb-5">And above everything else — I love you. Not the polished version of you that the world gets to see, but all of you. The strong parts and the ones that ache. The confident mornings and the uncertain nights. The laughter that fills rooms and the tears you think no one sees. I love the entirety of you — without conditions, without deadlines, without a single doubt.</p>
+                    <p class="font-serif text-lg md:text-xl text-[#FF7EB3] leading-loose italic mt-8">You are not just a chapter in my story. You are the story itself — the beginning, the middle, and every beautiful page that has yet to be written.</p>
+                    <p class="font-serif text-lg text-white/60 mt-8 text-right">Forever and always yours,</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========== SECTION 4: QUOTES ========== -->
+        <section id="section-quotes" class="min-h-screen flex flex-col items-center justify-center py-24 px-6 section-bg">
+            <h2 class="font-cursive text-4xl md:text-6xl text-center text-[#FF4D8D] mb-16 quotes-heading">Words That Live In My Heart</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7 max-w-5xl w-full">
+                <div class="quote-card">
+                    <div class="quote-card-inner glass-card p-8 text-center">
+                        <div class="text-[#FF4D8D] text-2xl mb-4"><i class="fas fa-quote-left"></i></div>
+                        <p class="font-cursive text-2xl md:text-3xl text-white/90 leading-snug">You are my favorite chapter.</p>
+                    </div>
+                </div>
+                <div class="quote-card">
+                    <div class="quote-card-inner glass-card p-8 text-center">
+                        <div class="text-[#FF4D8D] text-2xl mb-4"><i class="fas fa-quote-left"></i></div>
+                        <p class="font-cursive text-2xl md:text-3xl text-white/90 leading-snug">If home had a heartbeat, it would sound like your name.</p>
+                    </div>
+                </div>
+                <div class="quote-card">
+                    <div class="quote-card-inner glass-card p-8 text-center">
+                        <div class="text-[#FF4D8D] text-2xl mb-4"><i class="fas fa-quote-left"></i></div>
+                        <p class="font-cursive text-2xl md:text-3xl text-white/90 leading-snug">Some people become memories. You became my future.</p>
+                    </div>
+                </div>
+                <div class="quote-card">
+                    <div class="quote-card-inner glass-card p-8 text-center">
+                        <div class="text-[#FF4D8D] text-2xl mb-4"><i class="fas fa-quote-left"></i></div>
+                        <p class="font-cursive text-2xl md:text-3xl text-white/90 leading-snug">I don't promise perfection. I promise sincerity.</p>
+                    </div>
+                </div>
+                <div class="quote-card">
+                    <div class="quote-card-inner glass-card p-8 text-center">
+                        <div class="text-[#FF4D8D] text-2xl mb-4"><i class="fas fa-quote-left"></i></div>
+                        <p class="font-cursive text-2xl md:text-3xl text-white/90 leading-snug">In a room full of art, I would still stare at you.</p>
+                    </div>
+                </div>
+                <div class="quote-card">
+                    <div class="quote-card-inner glass-card p-8 text-center">
+                        <div class="text-[#FF4D8D] text-2xl mb-4"><i class="fas fa-quote-left"></i></div>
+                        <p class="font-cursive text-2xl md:text-3xl text-white/90 leading-snug">You are the poem I never knew how to write.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========== SECTION 5: FINAL PROPOSAL ========== -->
+        <section id="section-proposal" class="min-h-screen flex items-center justify-center py-24 px-6 section-bg relative">
+            <div id="proposal-content" class="max-w-xl w-full mx-auto text-center proposal-content">
+                <div class="proposal-heart mb-12"></div>
+                <h2 class="font-cursive text-4xl md:text-6xl text-[#FF4D8D] mb-10">Will You Let Me Love You?</h2>
+                <div class="glass-card p-8 md:p-12 mb-10 text-left">
+                    <p class="font-serif text-lg text-white/75 leading-loose italic mb-4">I am not asking for perfection.</p>
+                    <p class="font-serif text-lg text-white/75 leading-loose italic mb-4">I am asking for a chance.</p>
+                    <p class="font-serif text-lg text-white/75 leading-loose italic mb-4">A chance to protect your smile.</p>
+                    <p class="font-serif text-lg text-white/75 leading-loose italic mb-4">A chance to stand beside you.</p>
+                    <p class="font-serif text-lg text-white/70 leading-loose italic">A chance to become the safest place for your heart.</p>
+                </div>
+
+                <!-- Form -->
+                <form id="proposal-form" class="glass-card p-8 md:p-10 text-left space-y-6" action="https://formspree.io/f/xqevnolk" method="POST">
+                    <div>
+                        <label class="block font-serif text-sm text-white/50 mb-2 tracking-wider uppercase">Your Name</label>
+                        <input type="text" name="name" required class="form-input" placeholder="Write your name here...">
+                    </div>
+                    <div>
+                        <label class="block font-serif text-sm text-white/50 mb-2 tracking-wider uppercase">Your Message (Optional)</label>
+                        <textarea name="message" rows="3" class="form-input resize-none" placeholder="Anything you want to say..."></textarea>
+                    </div>
+                    <div>
+                        <label class="block font-serif text-sm text-white/50 mb-4 tracking-wider uppercase">Your Answer</label>
+                        <div class="space-y-3">
+                            <label class="flex items-center gap-4 cursor-pointer group">
+                                <input type="radio" name="answer" value="Yes" class="custom-radio" required>
+                                <span class="font-serif text-lg text-white/70 group-hover:text-[#FF4D8D] transition-colors">Yes <span class="text-[#FF4D8D]">❤️</span></span>
+                            </label>
+                            <label class="flex items-center gap-4 cursor-pointer group">
+                                <input type="radio" name="answer" value="I Need More Time" class="custom-radio">
+                                <span class="font-serif text-lg text-white/70 group-hover:text-white transition-colors">I Need More Time <span class="text-white/60">🤍</span></span>
+                            </label>
+                            <label class="flex items-center gap-4 cursor-pointer group">
+                                <input type="radio" name="answer" value="No" class="custom-radio">
+                                <span class="font-serif text-lg text-white/70 group-hover:text-white/90 transition-colors">No <span class="text-white/40">💔</span></span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="text-center pt-4">
+                        <button type="submit" class="submit-btn">
+                            <span class="btn-text">Send My Answer</span>
+                            <div class="spinner"></div>
+                        </button>
+                    </div>
+                    <div id="form-error" class="text-center text-red-400 font-serif text-sm hidden"></div>
+                </form>
+            </div>
+
+            <!-- Thank You (hidden by default) -->
+            <div id="thank-you" class="max-w-lg mx-auto">
+                <div class="proposal-heart mb-10"></div>
+                <h2 class="font-cursive text-4xl md:text-5xl text-[#FF4D8D] mb-6">Thank You <span class="text-white">❤️</span></h2>
+                <p class="font-serif text-xl text-white/70 leading-relaxed italic">
+                    No matter what your answer is,<br>I truly appreciate your honesty.
+                </p>
+                <div class="mt-10">
+                    <p class="font-serif text-lg text-white/40">You will always hold a special place in my heart.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer Spacer -->
+        <div class="h-24"></div>
+    </div>
+
+    <!-- ========== THREE.JS ========== -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+    <script type="module">
+        import * as THREE from 'three';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+        /* --- Canvas aur Renderer Setup --- */
+        const canvas = document.getElementById('bg-canvas');
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.2;
+
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x050816, 0.012);
+
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 500);
+        camera.position.set(0, 0, 12);
+
+        /* --- Post Processing: Bloom --- */
+        const composer = new EffectComposer(renderer);
+        composer.addPass(new RenderPass(scene, camera));
+        const bloomPass = new UnrealBloomPass(
+            new THREE.Vector2(window.innerWidth, window.innerHeight),
+            0.9, 0.4, 0.65
+        );
+        composer.addPass(bloomPass);
+
+        /* --- Helper: Canvas se texture banate hain --- */
+        function makeGlowTexture(size, color1, color2) {
+            const c = document.createElement('canvas');
+            c.width = c.height = size;
+            const ctx = c.getContext('2d');
+            const g = ctx.createRadialGradient(size/2, size/2, 0, size/2, size/2, size/2);
+            g.addColorStop(0, color1);
+            g.addColorStop(0.4, color2);
+            g.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, size, size);
+            return new THREE.CanvasTexture(c);
+        }
+
+        /* --- Stars (3000 points) --- */
+        const starCount = 3000;
+        const starPos = new Float32Array(starCount * 3);
+        const starSizes = new Float32Array(starCount);
+        for (let i = 0; i < starCount; i++) {
+            starPos[i*3]   = (Math.random() - 0.5) * 250;
+            starPos[i*3+1] = (Math.random() - 0.5) * 250;
+            starPos[i*3+2] = (Math.random() - 0.5) * 250;
+            starSizes[i]   = Math.random() * 1.8 + 0.4;
+        }
+        const starGeom = new THREE.BufferGeometry();
+        starGeom.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+        starGeom.setAttribute('aSize', new THREE.BufferAttribute(starSizes, 1));
+        const starTex = makeGlowTexture(64, 'rgba(255,255,255,1)', 'rgba(200,220,255,0.3)');
+        const starMat = new THREE.PointsMaterial({
+            map: starTex, size: 1.2, transparent: true, opacity: 0.9,
+            depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true
+        });
+        const stars = new THREE.Points(starGeom, starMat);
+        scene.add(stars);
+
+        /* --- Moon --- */
+        const moonRadius = Math.max(0.01, 2.8);
+        const moonGeom = new THREE.SphereGeometry(moonRadius, 64, 64);
+        const moonMat = new THREE.MeshBasicMaterial({ color: 0xfff5e0 });
+        const moon = new THREE.Mesh(moonGeom, moonMat);
+        moon.position.set(10, 14, -35);
+        scene.add(moon);
+
+        // Moon glow sprite
+        const moonGlowTex = makeGlowTexture(256, 'rgba(255,245,220,0.5)', 'rgba(255,220,180,0.08)');
+        const moonGlowMat = new THREE.SpriteMaterial({ map: moonGlowTex, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending });
+        const moonGlow = new THREE.Sprite(moonGlowMat);
+        moonGlow.scale.set(22, 22, 1);
+        moonGlow.position.copy(moon.position);
+        scene.add(moonGlow);
+
+        /* --- Heart Particles (floating hearts) --- */
+        function makeHeartTexture() {
+            const c = document.createElement('canvas');
+            c.width = c.height = 64;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#FF4D8D';
+            ctx.beginPath();
+            const x = 32, y = 18;
+            ctx.moveTo(x, y + 12);
+            ctx.bezierCurveTo(x, y, x - 14, y, x - 14, y + 9);
+            ctx.bezierCurveTo(x - 14, y + 20, x, y + 28, x, y + 36);
+            ctx.bezierCurveTo(x, y + 28, x + 14, y + 20, x + 14, y + 9);
+            ctx.bezierCurveTo(x + 14, y, x, y, x, y + 12);
+            ctx.fill();
+            return new THREE.CanvasTexture(c);
+        }
+        const heartTex = makeHeartTexture();
+        const heartCount = 120;
+        const hPos = new Float32Array(heartCount * 3);
+        const hSpeeds = [];
+        for (let i = 0; i < heartCount; i++) {
+            hPos[i*3]   = (Math.random() - 0.5) * 50;
+            hPos[i*3+1] = (Math.random() - 0.5) * 50;
+            hPos[i*3+2] = (Math.random() - 0.5) * 25 - 5;
+            hSpeeds.push(0.15 + Math.random() * 0.4);
+        }
+        const heartGeom = new THREE.BufferGeometry();
+        heartGeom.setAttribute('position', new THREE.BufferAttribute(hPos, 3));
+        const heartMat = new THREE.PointsMaterial({
+            map: heartTex, size: 1.0, transparent: true, opacity: 0.5,
+            depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true
+        });
+        const heartPoints = new THREE.Points(heartGeom, heartMat);
+        scene.add(heartPoints);
+
+        /* --- Rose Petals --- */
+        const petals = [];
+        const petalColors = [0xe84393, 0xfd79a8, 0xff6b81, 0xf8a5c2, 0xd63031];
+        function makePetal() {
+            const shape = new THREE.Shape();
+            shape.moveTo(0, 0);
+            shape.bezierCurveTo(0.06, 0.1, 0.14, 0.28, 0, 0.38);
+            shape.bezierCurveTo(-0.14, 0.28, -0.06, 0.1, 0, 0);
+            const geom = new THREE.ShapeGeometry(shape);
+            const mat = new THREE.MeshBasicMaterial({
+                color: petalColors[Math.floor(Math.random() * petalColors.length)],
+                transparent: true, opacity: 0.55 + Math.random() * 0.3,
+                side: THREE.DoubleSide
+            });
+            const mesh = new THREE.Mesh(geom, mat);
+            mesh.scale.setScalar(0.6 + Math.random() * 0.6);
+            resetPetal(mesh);
+            scene.add(mesh);
+            petals.push(mesh);
+        }
+        function resetPetal(p) {
+            p.position.set(
+                (Math.random() - 0.5) * 35,
+                18 + Math.random() * 12,
+                (Math.random() - 0.5) * 20 - 3
+            );
+            p.rotation.set(Math.random() * Math.PI * 2, Math.random() * Math.PI * 2, Math.random() * Math.PI * 2);
+        }
+        for (let i = 0; i < 45; i++) makePetal();
+
+        /* --- Fireflies --- */
+        const fireflyTex = makeGlowTexture(32, 'rgba(255,235,100,1)', 'rgba(255,200,50,0.2)');
+        const fireflies = [];
+        for (let i = 0; i < 55; i++) {
+            const mat = new THREE.SpriteMaterial({
+                map: fireflyTex, color: 0xffeb3b, transparent: true,
+                opacity: 0.7, blending: THREE.AdditiveBlending
+            });
+            const sprite = new THREE.Sprite(mat);
+            sprite.scale.set(0.35, 0.35, 1);
+            sprite.position.set(
+                (Math.random() - 0.5) * 30,
+                (Math.random() - 0.5) * 20,
+                (Math.random() - 0.5) * 15 - 2
+            );
+            sprite.userData = {
+                speed: 0.4 + Math.random() * 1.2,
+                offset: Math.random() * Math.PI * 2,
+                amp: 0.8 + Math.random() * 2
+            };
+            fireflies.push(sprite);
+            scene.add(sprite);
+        }
+
+        /* --- Ambient Light (subtle) --- */
+        scene.add(new THREE.AmbientLight(0x222244, 0.3));
+
+        /* --- Resize Handler --- */
+        window.addEventListener('resize', () => {
+            const w = window.innerWidth, h = window.innerHeight;
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h);
+            composer.setSize(w, h);
+        });
+
+        /* --- Animation Loop --- */
+        function animate() {
+            requestAnimationFrame(animate);
+            const t = performance.now() * 0.001;
+
+            // Stars slow rotation
+            stars.rotation.y = t * 0.015;
+            stars.rotation.x = Math.sin(t * 0.008) * 0.08;
+
+            // Heart particles float upward
+            const hPositions = heartGeom.attributes.position.array;
+            for (let i = 0; i < heartCount; i++) {
+                hPositions[i*3+1] += hSpeeds[i] * 0.012;
+                hPositions[i*3]   += Math.sin(t * 0.5 + i) * 0.003;
+                if (hPositions[i*3+1] > 25) {
+                    hPositions[i*3+1] = -25;
+                    hPositions[i*3] = (Math.random() - 0.5) * 50;
+                }
+            }
+            heartGeom.attributes.position.needsUpdate = true;
+            heartPoints.rotation.y = t * 0.02;
+
+            // Petals fall
+            for (const p of petals) {
+                p.position.y -= 0.012 * p.scale.x;
+                p.position.x += Math.sin(t * 0.7 + p.position.z) * 0.004;
+                p.rotation.x += 0.008;
+                p.rotation.z += 0.005;
+                if (p.position.y < -12) resetPetal(p);
+            }
+
+            // Fireflies
+            for (const ff of fireflies) {
+                const d = ff.userData;
+                ff.position.x += Math.sin(t * d.speed + d.offset) * 0.004;
+                ff.position.y += Math.cos(t * d.speed * 0.6 + d.offset) * 0.003;
+                ff.material.opacity = 0.25 + Math.sin(t * d.speed * 2.5 + d.offset) * 0.45;
+            }
+
+            // Moon subtle pulse
+            const moonPulse = 1 + Math.sin(t * 0.5) * 0.03;
+            moonGlow.scale.set(22 * moonPulse, 22 * moonPulse, 1);
+
+            // Scroll-based camera
+            const scrollY = window.scrollY;
+            const maxScroll = Math.max(1, document.body.scrollHeight - window.innerHeight);
+            const progress = scrollY / maxScroll;
+            camera.position.y = -progress * 4;
+            camera.position.x = Math.sin(progress * Math.PI * 0.8) * 2.5;
+            camera.rotation.z = progress * 0.06;
+
+            composer.render();
+        }
+        animate();
+    </script>
+
+    <!-- ========== GSAP ANIMATIONS & UI LOGIC ========== -->
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        gsap.registerPlugin(ScrollTrigger);
+
+        /* ---- Cursor Glow ---- */
+        const cursorGlow = document.getElementById('cursor-glow');
+        let cursorX = 0, cursorY = 0, glowX = 0, glowY = 0;
+        document.addEventListener('mousemove', (e) => {
+            cursorX = e.clientX; cursorY = e.clientY;
+            if (!cursorGlow.classList.contains('active')) cursorGlow.classList.add('active');
+        });
+        function updateCursor() {
+            glowX += (cursorX - glowX) * 0.12;
+            glowY += (cursorY - glowY) * 0.12;
+            cursorGlow.style.left = glowX + 'px';
+            cursorGlow.style.top = glowY + 'px';
+            requestAnimationFrame(updateCursor);
+        }
+        updateCursor();
+
+        /* ---- Audio Toggle ---- */
+        const audioBtn = document.getElementById('audio-btn');
+        const bgMusic = document.getElementById('bg-music');
+        let isMuted = true;
+        audioBtn.addEventListener('click', () => {
+            isMuted = !isMuted;
+            audioBtn.classList.toggle('muted', isMuted);
+            if (!isMuted) {
+                bgMusic.play().catch(() => {});
+            } else {
+                bgMusic.pause();
+            }
+        });
+        // "Enter My Heart" click pe music start hoga
+        document.getElementById('enter-btn').addEventListener('click', () => {
+            if (!isMuted) bgMusic.play().catch(() => {});
+        });
+
+        /* ---- Typewriter Effect ---- */
+        function typewriter(el, text, speed, callback) {
+            el.style.opacity = '1';
+            el.innerHTML = '';
+            const cursor = document.createElement('span');
+            cursor.className = 'typewriter-cursor';
+            el.appendChild(cursor);
+            let i = 0;
+            function type() {
+                if (i < text.length) {
+                    cursor.before(document.createTextNode(text.charAt(i)));
+                    i++;
+                    setTimeout(type, speed);
+                } else {
+                    setTimeout(() => {
+                        cursor.remove();
+                        if (callback) callback();
+                    }, 500);
+                }
+            }
+            type();
+        }
+
+        // Typewriter sequence start
+        setTimeout(() => {
+            typewriter(document.getElementById('tw-line1'),
+                'Every love story begins with a single heartbeat...',
+                55,
+                () => {
+                    setTimeout(() => {
+                        typewriter(document.getElementById('tw-line2'),
+                            'But mine began the day I met you.',
+                            60,
+                            () => {
+                                // Heart dikhao
+                                gsap.to('#heart-wrap', { opacity: 1, duration: 1.2, ease: 'power2.out' });
+                                // Button dikhao
+                                setTimeout(() => {
+                                    gsap.to('#enter-btn', { opacity: 1, y: 0, duration: 0.8, ease: 'back.out(1.7)' });
+                                }, 600);
+                            }
+                        );
+                    }, 800);
+                }
+            );
+        }, 1000);
+
+        // Button initially slightly neeche
+        gsap.set('#enter-btn', { y: 20 });
+
+        /* ---- Enter Button -> Scroll ---- */
+        document.getElementById('enter-btn').addEventListener('click', () => {
+            document.getElementById('section-love').scrollIntoView({ behavior: 'smooth' });
+        });
+
+        /* ---- Magnetic Buttons ---- */
+        document.querySelectorAll('.magnetic-btn').forEach(btn => {
+            btn.addEventListener('mousemove', (e) => {
+                const r = btn.getBoundingClientRect();
+                const x = e.clientX - r.left - r.width / 2;
+                const y = e.clientY - r.top - r.height / 2;
+                gsap.to(btn, { x: x * 0.25, y: y * 0.25, duration: 0.3, ease: 'power2.out' });
+            });
+            btn.addEventListener('mouseleave', () => {
+                gsap.to(btn, { x: 0, y: 0, duration: 0.5, ease: 'elastic.out(1, 0.4)' });
+            });
+        });
+
+        /* ---- Floating Hearts (Section 1 ke around) ---- */
+        const fhContainer = document.getElementById('floating-hearts-s1');
+        for (let i = 0; i < 15; i++) {
+            const h = document.createElement('div');
+            h.className = 'floating-heart';
+            h.textContent = '❤';
+            h.style.left = Math.random() * 100 + '%';
+            h.style.top = Math.random() * 100 + '%';
+            h.style.animationDelay = (Math.random() * 6) + 's';
+            h.style.animationDuration = (4 + Math.random() * 4) + 's';
+            h.style.fontSize = (14 + Math.random() * 18) + 'px';
+            fhContainer.appendChild(h);
+        }
+
+        /* ---- ScrollTrigger Animations ---- */
+
+        // Section 1: Glass Card
+        gsap.from('.love-card', {
+            scrollTrigger: { trigger: '#section-love', start: 'top 75%', end: 'top 25%', scrub: 1 },
+            y: 120, opacity: 0, scale: 0.92
+        });
+
+        // Counter animations (Section 1)
+        const countersAnimated = { done: false };
+        ScrollTrigger.create({
+            trigger: '#section-love',
+            start: 'top 55%',
+            onEnter: () => {
+                if (countersAnimated.done) return;
+                countersAnimated.done = true;
+                document.querySelectorAll('.counter-value').forEach(el => {
+                    const type = el.dataset.type;
+                    const value = el.dataset.value;
+                    if (type === 'number') {
+                        const suffix = el.dataset.suffix || '';
+                        gsap.to({ val: 100 }, {
+                            val: 0, duration: 2.2, ease: 'power2.out',
+                            onUpdate: function() {
+                                el.textContent = Math.round(this.targets()[0].val) + suffix;
+                            }
+                        });
+                    } else {
+                        // Text reveal
+                        gsap.from(el, { opacity: 0, y: 10, duration: 0.8, delay: 0.3, onComplete: () => { el.textContent = value; } });
+                    }
+                });
+            },
+            once: true
+        });
+
+        // Section 2: Promise heading
+        gsap.from('.promise-heading', {
+            scrollTrigger: { trigger: '#section-promises', start: 'top 75%' },
+            y: 60, opacity: 0, duration: 1, ease: 'power3.out'
+        });
+
+        // Section 2: Promise cards stagger
+        gsap.from('.promise-card', {
+            scrollTrigger: { trigger: '#section-promises', start: 'top 65%' },
+            y: 50, opacity: 0, scale: 0.95,
+            stagger: 0.12, duration: 0.7, ease: 'back.out(1.4)'
+        });
+
+        // Section 3: Letter heading
+        gsap.from('.letter-heading', {
+            scrollTrigger: { trigger: '#section-letter', start: 'top 75%' },
+            y: 60, opacity: 0, duration: 1, ease: 'power3.out'
+        });
+
+        // Section 3: Book container
+        gsap.from('.letter-content', {
+            scrollTrigger: { trigger: '#section-letter', start: 'top 60%', end: 'top 15%', scrub: 1 },
+            y: 100, opacity: 0
+        });
+
+        // Section 4: Quotes heading
+        gsap.from('.quotes-heading', {
+            scrollTrigger: { trigger: '#section-quotes', start: 'top 75%' },
+            y: 60, opacity: 0, duration: 1, ease: 'power3.out'
+        });
+
+        // Section 4: Quote cards stagger with 3D
+        gsap.from('.quote-card', {
+            scrollTrigger: { trigger: '#section-quotes', start: 'top 65%' },
+            y: 40, opacity: 0, rotateY: 12, scale: 0.95,
+            stagger: 0.15, duration: 0.8, ease: 'back.out(1.5)'
+        });
+
+        // Section 5: Proposal content
+        gsap.from('.proposal-content', {
+            scrollTrigger: { trigger: '#section-proposal', start: 'top 65%' },
+            y: 80, opacity: 0, scale: 0.94,
+            duration: 1.2, ease: 'power3.out'
+        });
+
+        /* ---- Form Handling (Formspree) ---- */
+        const form = document.getElementById('proposal-form');
+        const formError = document.getElementById('form-error');
+        const proposalContent = document.getElementById('proposal-content');
+        const thankYou = document.getElementById('thank-you');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            formError.classList.add('hidden');
+            const submitBtn = form.querySelector('.submit-btn');
+            submitBtn.classList.add('loading');
+
+            try {
+                const formData = new FormData(form);
+                const response = await fetch('https://formspree.io/f/xqevnolk', {
+                    method: 'POST',
+                    body: formData,
+                    headers: { 'Accept': 'application/json' }
+                });
+
+                if (response.ok) {
+                    // Success - hide form, show thank you
+                    gsap.to(proposalContent, {
+                        opacity: 0, y: -30, scale: 0.96,
+                        duration: 0.6, ease: 'power2.in',
+                        onComplete: () => {
+                            proposalContent.style.display = 'none';
+                            thankYou.classList.add('show');
+                            gsap.from(thankYou, { opacity: 0, y: 40, scale: 0.95, duration: 1, ease: 'power3.out' });
+                        }
+                    });
+                } else {
+                    throw new Error('Submission failed');
+                }
+            } catch (err) {
+                formError.textContent = 'Something went wrong. Please try again.';
+                formError.classList.remove('hidden');
+                submitBtn.classList.remove('loading');
+            }
+        });
+    });
+    </script>
+</body>
+</html>
